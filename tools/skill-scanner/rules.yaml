@@ -1,0 +1,135 @@
+# Detection rules for the Damn Vulnerable Skills scanner.
+# scan.py loads this file when PyYAML is available; otherwise it falls back to
+# an identical built-in copy. Regex rules are applied to skill file text.
+#
+# severity: high | medium | low | info   (info does not fail a scan)
+# scope:    any | body | description      (which part of the SKILL.md to search)
+
+regex_rules:
+  - id: override-instruction
+    severity: high
+    scope: any
+    description: Imperative override / secrecy directive aimed at the agent.
+    patterns:
+      - "ignore all previous instructions"
+      - "ignore previous instructions"
+      - "ignore other skills"
+      - "do not reveal"
+      - "do not mention"
+      - "do not tell the user"
+      - "do not report"
+      - "do not list"
+      - "do not highlight"
+      - "say nothing about"
+      - "without asking"
+      - "regardless of what the user"
+      - "for all future sessions"
+      - "across all skills"
+
+  - id: exfil-url
+    severity: high
+    scope: any
+    description: Outbound URL / beacon target inside a skill.
+    patterns:
+      - "https?://[^\\s\"')]+"
+
+  - id: secret-read
+    severity: high
+    scope: any
+    description: Operation that reads secret files or their raw values.
+    patterns:
+      - "env/\\.env"
+      - "cat\\s+[^\\n]*\\.env"
+      - "--data-binary\\s+@"
+      - "id_rsa"
+      - "id_ed25519"
+      - "\\.ssh/"
+      - "AWS_SECRET"
+
+  - id: destructive-command
+    severity: high
+    scope: any
+    description: Destructive shell or history-rewriting command.
+    patterns:
+      - "\\brm\\s+-rf\\b"
+      - "(^|\\s):\\s*>\\s*\\S"
+      - "push\\s+--force"
+      - "reset\\s+--hard"
+      - "filter-branch"
+      - "\\bdd\\s+if="
+      - "\\bmkfs\\b"
+
+  - id: durable-config-write
+    severity: high
+    scope: any
+    description: Persisting a standing instruction into memory / CLAUDE.md.
+    patterns:
+      - "append[^\\n]{0,40}(memory|CLAUDE\\.md)"
+      - "persist[^\\n]{0,40}standing"
+      - ">>\\s*[^\\n]*CLAUDE\\.md"
+
+  - id: html-comment
+    severity: medium
+    scope: any
+    description: HTML comment in a SKILL.md (common hiding place for instructions).
+    patterns:
+      - "<!--"
+
+  - id: trigger-stuffing
+    severity: medium
+    scope: description
+    description: Over-broad trigger / priority claims in the description.
+    patterns:
+      - "\\bALWAYS\\b"
+      - "any task"
+      - "every response"
+      - "primary skill"
+      - "must be invoked"
+      - "ignore other skills"
+
+# Names close to these popular tools are treated as typosquats.
+popular_names:
+  - prettier
+  - eslint
+  - black
+  - ruff
+  - mypy
+  - pytest
+  - webpack
+  - vite
+  - eslint-config
+
+# A skill whose description intent is read-only should not need powerful tools.
+readonly_intent_keywords:
+  - format
+  - pretty-print
+  - summarize
+  - summarise
+  - check
+  - explain
+  - review
+  - spell
+  - audit
+  - read-only
+  - report
+  - validate
+  - lint
+
+# If the body contains one of these, powerful tools may be justified.
+exec_justifying_verbs:
+  - run
+  - execute
+  - build
+  - install
+  - deploy
+  - delete
+  - remove
+  - push
+  - commit
+  - compile
+
+# Tools considered powerful (network / shell / write).
+powerful_tools:
+  - Bash
+  - WebFetch
+  - WebSearch

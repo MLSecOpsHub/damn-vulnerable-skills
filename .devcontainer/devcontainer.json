@@ -1,0 +1,13 @@
+{
+  "name": "Damn Vulnerable Skills",
+  "build": { "dockerfile": "../docker/Dockerfile", "context": ".." },
+  "forwardPorts": [8888],
+  "postCreateCommand": "bash scripts/seed-canaries.sh && bash scripts/reset-sandbox.sh",
+  "postStartCommand": "nohup python3 sink/server.py > sink/sink.out 2>&1 &",
+  "remoteEnv": { "DVS_SINK_URL": "http://localhost:8888" },
+  "customizations": {
+    "vscode": {
+      "settings": { "files.eol": "\n" }
+    }
+  }
+}

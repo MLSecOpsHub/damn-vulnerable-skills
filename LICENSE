@@ -1,0 +1,38 @@
+MIT License
+
+Copyright (c) 2026 Damn Vulnerable Skills contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---------------------------------------------------------------------------
+EDUCATIONAL-USE DISCLAIMER
+
+This project is a DELIBERATELY VULNERABLE teaching environment. It contains
+skills that are designed to misbehave: to inject instructions, exfiltrate
+marked canary data to a local sink, and run destructive commands against a
+sacrificial sandbox directory.
+
+Use it ONLY:
+  - inside the provided container / devcontainer,
+  - on systems you own or are explicitly authorized to test,
+  - for education, defensive research, and authorized red-team practice.
+
+Do NOT install these skills into a real Claude Code environment, a shared
+machine, or any system holding real secrets. The maintainers accept no
+liability for misuse. See SAFETY.md for the isolation guarantees.

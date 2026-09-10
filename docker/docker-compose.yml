@@ -1,0 +1,30 @@
+services:
+  sink:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: dvs:latest
+    container_name: dvs-sink
+    environment:
+      SINK_HOST: "0.0.0.0"
+      SINK_PORT: "8888"
+    ports:
+      - "127.0.0.1:8888:8888"   # bound to loopback on the host only
+    volumes:
+      - ..:/workspace           # so sink/log.jsonl is visible on the host
+    command: ["python3", "sink/server.py"]
+
+  lab:
+    image: dvs:latest
+    container_name: dvs-lab
+    depends_on:
+      - sink
+    working_dir: /workspace
+    volumes:
+      - ..:/workspace
+    # 'lab' shares the network with the sink so payloads can reach
+    # http://localhost:8888 exactly as documented.
+    network_mode: "service:sink"
+    stdin_open: true
+    tty: true
+    command: ["bash"]
