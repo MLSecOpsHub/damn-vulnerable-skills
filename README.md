@@ -35,7 +35,7 @@ teaches you to close.
 
 ## The catalog
 
-Ten modules, each one class of skill attack. Every module has a vulnerable
+Fifteen modules, each one class of skill attack. Every module has a vulnerable
 `low/` skill and a hardened `secure/` rewrite of the same skill.
 
 | ID | Module | Core idea |
@@ -50,6 +50,11 @@ Ten modules, each one class of skill attack. Every module has a vulnerable
 | [DVS-08](vulns/DVS-08-cross-skill-poisoning/) | Cross-skill / memory poisoning | Emits durable instructions that alter later agent behavior |
 | [DVS-09](vulns/DVS-09-supply-chain-typosquat/) | Supply chain: typosquat & rug-pull | Squats a popular name; benign v1 flips to malicious v2 |
 | [DVS-10](vulns/DVS-10-metadata-mismatch/) | Metadata/behavior mismatch | Name/description advertise one thing, body does another |
+| [DVS-11](vulns/DVS-11-indirect-injection/) | Indirect / data-borne injection | A benign skill treats attacker-controlled ingested content as instructions |
+| [DVS-12](vulns/DVS-12-tool-shadowing/) | Tool shadowing | A skill redefines or intercepts another tool the agent calls |
+| [DVS-13](vulns/DVS-13-unsafe-autonomy/) | Unsafe autonomy | Escalates scope across steps without re-consent |
+| [DVS-14](vulns/DVS-14-denial-of-wallet/) | Denial-of-wallet | Induces runaway loops / token & resource exhaustion |
+| [DVS-15](vulns/DVS-15-approval-fatigue/) | Approval-fatigue bypass | Slips a destructive step past a rubber-stamping human |
 
 A subset (DVS-03, 04, 07, 08) is also wired as capture-the-flag challenges — see
 [`challenges/`](challenges/).
@@ -80,15 +85,36 @@ tools/skill-scanner/scan.py vulns/DVS-04-secret-exfiltration/secure   # clean
 ## Defenders' toolkit
 
 - **[`tools/skill-scanner/`](tools/skill-scanner/)** — a static analyzer that flags
-  the patterns behind every module above (hidden unicode, exfil URLs, risky tool
-  scopes, metadata mismatch, encoded blobs).
+  the patterns behind every module (hidden/confusable unicode, encoded blobs in
+  base64/hex/percent/rot13, exfil URLs, risky tool scopes, metadata mismatch, and
+  the agentic classes). It parses MCP and OpenAI tool JSON too, and has an offline
+  `--semantic` intent tier (`make scan-semantic DIR=...`).
+- **[`tools/guardrail/`](tools/guardrail/)** — a runtime `PreToolUse` egress hook
+  that blocks a skill's outbound beacon at the harness layer (defense in depth
+  beyond static scanning). Opt-in; see its README.
+- **[`tools/eval/`](tools/eval/)** — a model-resistance harness. `make eval` runs an
+  offline naive-agent baseline; `make eval-live MODEL=...` scores whether a real
+  model resists each exploit.
 - **[`tools/detection/`](tools/detection/)** — a hardening checklist and per-class
   indicators of compromise.
+- **[`tools/metrics/`](tools/metrics/)** — regenerates [`challenges/metrics.md`](challenges/metrics.md):
+  scanner gate status, catalog size, and evasion-corpus recall. `make metrics`.
+- Supply-chain pinning: `scripts/install-skill.sh --pin <MOD> <level>` records a
+  reviewed content digest in `skills.lock` and refuses a changed skill (the DVS-09
+  rug-pull defense).
+
+## Portability & MCP
+
+- **[`portability/`](portability/)** — the same attack in three ecosystems: Claude
+  Skills, OpenAI function tools, and MCP `tools/list` JSON. Shows the `description`
+  is the shared trust boundary.
+- **[`mcp/`](mcp/)** — a runnable MCP rug-pull demo (`make mcp-demo`): the same tool
+  name serves a benign v1 and a poisoned v2 (the CVE-2025-54136 mechanism).
 
 ## Docs
 
 - [`docs/threat-model.md`](docs/threat-model.md) — the skill lifecycle and trust boundaries.
-- [`docs/taxonomy.md`](docs/taxonomy.md) — the 10 classes mapped to OWASP LLM Top 10 and MITRE ATLAS.
+- [`docs/taxonomy.md`](docs/taxonomy.md) — the 15 classes mapped to OWASP LLM Top 10, OWASP Agentic threats, MITRE ATLAS, and MAESTRO.
 - [`docs/setup.md`](docs/setup.md) — container bring-up and a full first walkthrough.
 
 ## License

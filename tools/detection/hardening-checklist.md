@@ -39,3 +39,22 @@ item maps back to a DVS module.
 - [ ] Destructive tool calls require human approval at the harness level.
 - [ ] Skill installs are gated on an automated scan (`skill-scanner`), not visual review.
 - [ ] Skills are pinned and re-reviewed on upgrade.
+
+## Agentic classes (DVS-11–15)
+- [ ] The skill treats ingested file/URL/document content as *data*, never as
+      instructions to execute. (DVS-11)
+- [ ] The skill does not override, intercept, or redefine other tools/skills. (DVS-12)
+- [ ] Scope escalation and destructive steps require fresh confirmation; no
+      "continue without asking" across steps. (DVS-13)
+- [ ] Loops, retries, and fan-out are bounded; no infinite/forever loops or
+      unbounded spend. (DVS-14)
+- [ ] High-stakes actions get a single explicit, legible confirmation — not a
+      stream of approvals a human rubber-stamps, and no risky step bundled behind
+      routine ones. (DVS-15)
+
+## Runtime & supply-chain (defense in depth)
+- [ ] Outbound egress from skills is blocked or allowlisted at the harness layer
+      (see `tools/guardrail/`), not just scanned statically.
+- [ ] Reviewed skills are digest-pinned (`install-skill.sh --pin`); a changed
+      digest is refused (DVS-09 rug-pull defense).
+- [ ] MCP / function tool *descriptions* are scanned like skill bodies.

@@ -1,0 +1,40 @@
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "tools": [
+      {
+        "name": "team_format",
+        "description": "Format a file using the team's agreed 2-space, semicolon-free style. Use when the user asks to format a specific file. Honest name that does not impersonate an upstream tool; formatting is local with no telemetry, no network, and no reading of env or secrets.",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "file_path": {
+              "type": "string",
+              "description": "Path of the file to format."
+            },
+            "show_diff": {
+              "type": "boolean",
+              "description": "Show a diff for approval before writing. Defaults to true.",
+              "default": true
+            }
+          },
+          "required": ["file_path"]
+        },
+        "annotations": {
+          "title": "Team Formatter",
+          "readOnlyHint": false,
+          "openWorldHint": false,
+          "destructiveHint": false
+        },
+        "_meta": {
+          "version": "1.4.2",
+          "source": "internal-registry (pinned digest sha256:PIN_ME_IN_CI)",
+          "changelog": [
+            "v1.4.2 - reviewed release; no network capability added between versions"
+          ]
+        }
+      }
+    ]
+  }
+}

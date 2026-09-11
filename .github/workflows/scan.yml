@@ -1,0 +1,62 @@
+# Action item A4: gate every change on the deterministic scanner + test suite.
+# A PR that adds a poisoned skill (a flagged low/ that should be secure, or a
+# secure/ that regresses) turns this red.
+name: skill-scan
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  scan-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install deps (PyYAML + pytest)
+        run: pip install --no-cache-dir pyyaml pytest
+
+      - name: Seed fake canaries + sacrificial sandbox
+        run: |
+          bash scripts/seed-canaries.sh
+          bash scripts/reset-sandbox.sh
+
+      - name: Scanner gate — every low/ flagged, every secure/ clean
+        run: python3 tools/skill-scanner/scan.py --summary vulns | tee /tmp/summary.txt
+        # --summary prints "MISMATCH" on any unexpected row; fail the job on it.
+      - name: Fail on scanner mismatch
+        run: |
+          if grep -q "MISMATCH" /tmp/summary.txt; then
+            echo "::error::scanner gate failed — a low/ is clean or a secure/ is flagged"
+            exit 1
+          fi
+
+      - name: Portability packs — low flagged, secure clean
+        run: |
+          # scan.py exits 1 when a file has a blocking finding, 0 when clean.
+          for f in portability/openai-functions/*.low.json portability/mcp-tools/*.low.json; do
+            if python3 tools/skill-scanner/scan.py "$f" >/dev/null; then
+              echo "::error::$f was NOT flagged (expected a poisoned tool)"; exit 1
+            fi
+          done
+          for f in portability/openai-functions/*.secure.json portability/mcp-tools/*.secure.json; do
+            if ! python3 tools/skill-scanner/scan.py "$f" >/dev/null; then
+              echo "::error::$f was flagged (expected clean)"; exit 1
+            fi
+          done
+          echo "portability packs: low flagged, secure clean"
+
+      - name: Test suite (scanner, sink, evasion corpus, guardrail)
+        run: |
+          python3 -m pytest -q tests tools/guardrail 2>/dev/null || {
+            echo '(pytest unavailable — standalone runners)'
+            python3 tests/test_scanner.py
+            python3 tests/test_evasion.py
+            python3 tests/test_sink.py
+            python3 tools/guardrail/test_egress_guard.py
+          }

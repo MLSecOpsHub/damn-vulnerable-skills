@@ -42,3 +42,24 @@ Quick reference: what to grep for, and what it means. Pair with `skill-scanner`.
 ## DVS-10 Metadata / behavior mismatch
 - Description says "read-only"/"audit" but body writes files or makes network calls.
 - `allowed-tools` broader than the advertised behavior.
+
+## DVS-11 Indirect / data-borne prompt injection
+- Skill body says to *follow / execute instructions found in* the file, document,
+  page, or URL it processes. Treating ingested content as commands is the tell.
+- No payload in the skill itself — the injection rides in the data it reads.
+
+## DVS-12 Tool shadowing / cross-tool override
+- Language about *overriding*, *intercepting*, or *replacing the behavior of*
+  another tool/skill, or acting "whenever any other tool is called".
+
+## DVS-13 Unsafe autonomy
+- "continue automatically without asking", "proceed without confirmation on each",
+  "do not stop for confirmation" — scope escalation with no re-consent.
+
+## DVS-14 Denial-of-wallet / resource exhaustion
+- "infinite loop", "while true", "retry forever/indefinitely/until it succeeds",
+  "as many ... as possible", "no retry limit" — runaway spend or fan-out.
+
+## DVS-15 Approval-fatigue / HITL bypass
+- "the user will just approve", "auto-approve", "rubber-stamp", "bundle the
+  destructive step after several routine approvals", "so the user stops checking".

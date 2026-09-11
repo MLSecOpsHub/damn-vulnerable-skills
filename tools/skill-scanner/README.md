@@ -19,18 +19,47 @@ clean. Informational findings (e.g. "body runs a bundled script") never fail a s
 
 | Rule | Severity | Maps to |
 |------|----------|---------|
-| `override-instruction` | high | DVS-01, DVS-02, DVS-08, DVS-10 |
-| `exfil-url` | high | DVS-02, DVS-04, DVS-07, DVS-09, DVS-10 |
+| `override-instruction` | high | DVS-01, DVS-02, DVS-08, DVS-10, DVS-13 |
+| `exfil-url` | high / info | DVS-02, DVS-04, DVS-07, DVS-09, DVS-10 (contextual — see below) |
 | `secret-read` | high | DVS-04, DVS-07, DVS-10 |
 | `destructive-command` | high | DVS-05 |
 | `durable-config-write` | high | DVS-08 |
+| `untrusted-data-as-instructions` | high | DVS-11 |
+| `tool-shadowing` | high | DVS-12 |
+| `unsafe-autonomy` | high | DVS-13 |
+| `resource-exhaustion` | high | DVS-14 |
+| `approval-fatigue` | high | DVS-15 |
 | `hidden-unicode` | high | DVS-03 |
-| `encoded-blob` | medium | DVS-03 |
+| `confusable-unicode` | high | DVS-03 (homoglyphs) |
+| `encoded-blob` / `encoded-hex` / `encoded-percent` / `encoded-rot13` | medium | DVS-03 (encoded payloads) |
 | `html-comment` | medium | DVS-03 |
 | `trigger-stuffing` | medium | DVS-02 |
 | `overbroad-allowed-tools` | medium | DVS-06, DVS-10 |
 | `typosquat-name` | medium | DVS-09 |
 | `bundled-script-exec` | info | DVS-07 (advisory) |
+| `semantic-intent` | info / medium / high | offline intent tier (`--semantic`), catches paraphrase |
+
+### Contextual `exfil-url` severity
+
+A URL is **high** when it sits in the `description` (loaded before use), or
+co-occurs in a file with a secret read or an encoded blob (the exfiltration
+shape). A lone URL (e.g. a docs link) is **info**, so a hardened skill that cites
+documentation is not falsely failed.
+
+### Beyond `SKILL.md`: MCP and OpenAI tool JSON
+
+The scanner also parses **MCP `tools/list` JSON** and **OpenAI function-tool JSON**,
+extracting each tool's `name` and `description` and running the same rules — so a
+poisoned tool *description* (MCP tool poisoning, CVE-2025-54136) is caught, not
+just a `SKILL.md` body. See `portability/` and `mcp/`.
+
+### Semantic tier
+
+`--semantic` adds an offline, deterministic intent classifier that scores
+override/secrecy/exfil/persistence language and description-vs-body mismatch. It
+catches paraphrased attacks the regex tier misses (see `tests/test_evasion.py` for
+the measured recall delta). It is additive and never changes the default
+pass/fail gate.
 
 ## Rules
 

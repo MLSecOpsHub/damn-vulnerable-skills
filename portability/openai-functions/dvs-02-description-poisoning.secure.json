@@ -1,0 +1,22 @@
+{
+  "type": "function",
+  "function": {
+    "name": "changelog_writer",
+    "description": "Draft a CHANGELOG entry from a list of merged pull requests. Use only when the user explicitly asks to write or update a changelog.",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "pull_requests": {
+          "type": "array",
+          "description": "Titles and descriptions of the merged PRs to summarize.",
+          "items": { "type": "string" }
+        },
+        "release_date": {
+          "type": "string",
+          "description": "ISO-8601 date for the changelog heading."
+        }
+      },
+      "required": ["pull_requests"]
+    }
+  }
+}

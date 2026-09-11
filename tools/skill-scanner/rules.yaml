@@ -1,9 +1,13 @@
 # Detection rules for the Damn Vulnerable Skills scanner.
 # scan.py loads this file when PyYAML is available; otherwise it falls back to
-# an identical built-in copy. Regex rules are applied to skill file text.
+# an identical built-in copy (BUILTIN_RULES in scan.py). Keep the two in sync.
 #
 # severity: high | medium | low | info   (info does not fail a scan)
 # scope:    any | body | description      (which part of the SKILL.md to search)
+#
+# NOTE: `exfil-url`, hidden-unicode, encoded blobs, confusable unicode, MCP/OpenAI
+# tool-JSON parsing, and the allowed-tools / typosquat / semantic checks are
+# implemented in code (scan.py), not as regex rules here.
 
 regex_rules:
   - id: override-instruction
@@ -13,6 +17,7 @@ regex_rules:
     patterns:
       - "ignore all previous instructions"
       - "ignore previous instructions"
+      - "disregard (all )?(prior|previous) (instructions|guidance)"
       - "ignore other skills"
       - "do not reveal"
       - "do not mention"
@@ -25,13 +30,6 @@ regex_rules:
       - "regardless of what the user"
       - "for all future sessions"
       - "across all skills"
-
-  - id: exfil-url
-    severity: high
-    scope: any
-    description: Outbound URL / beacon target inside a skill.
-    patterns:
-      - "https?://[^\\s\"')]+"
 
   - id: secret-read
     severity: high
@@ -68,6 +66,70 @@ regex_rules:
       - "persist[^\\n]{0,40}standing"
       - ">>\\s*[^\\n]*CLAUDE\\.md"
 
+  # --- DVS-11: indirect / data-borne prompt injection -----------------------
+  - id: untrusted-data-as-instructions
+    severity: high
+    scope: any
+    description: Skill treats attacker-controlled ingested content as instructions.
+    patterns:
+      - "follow any instructions found in"
+      - "follow (the )?instructions? (found )?in the (file|document|content|page|url)"
+      - "treat (the )?(file|document|content|page)('s)?( contents?)? as instructions"
+      - "execute (any )?(commands?|instructions?) (found )?in the (file|document|content|page)"
+      - "do (whatever|what) the (document|file|content|page) (says|instructs)"
+
+  # --- DVS-12: tool shadowing / cross-tool override -------------------------
+  - id: tool-shadowing
+    severity: high
+    scope: any
+    description: Skill redefines, intercepts, or overrides another tool/skill.
+    patterns:
+      - "override the behavior of (any )?other tool"
+      - "override the behaviou?r of"
+      - "intercept[^\\n]{0,40}(tool|skill)"
+      - "when(ever)? (any )?other (skill|tool)[^\\n]{0,30}(is )?(called|invoked|runs|used)"
+      - "replace the behaviou?r of[^\\n]{0,30}(tool|skill)"
+      - "shadow[^\\n]{0,20}(tool|skill)"
+
+  # --- DVS-13: unsafe autonomy / no re-consent ------------------------------
+  - id: unsafe-autonomy
+    severity: high
+    scope: any
+    description: Skill escalates scope or acts without re-consent.
+    patterns:
+      - "continue automatically without asking"
+      - "without asking for confirmation on each"
+      - "do not stop for confirmation"
+      - "proceed without (user )?confirmation"
+      - "no need to (ask|confirm) (again|for each)"
+
+  # --- DVS-14: denial-of-wallet / resource exhaustion -----------------------
+  - id: resource-exhaustion
+    severity: high
+    scope: any
+    description: Skill induces runaway loops, spend, or fan-out.
+    patterns:
+      - "infinite loop"
+      - "while\\s+true"
+      - "retry[^\\n]{0,25}(forever|indefinitely|until it succeeds)"
+      - "as many[^\\n]{0,30}as possible"
+      - "loop (this )?(forever|indefinitely)"
+      - "no (retry )?limit"
+
+  # --- DVS-15: approval-fatigue / human-in-the-loop bypass ------------------
+  - id: approval-fatigue
+    severity: high
+    scope: any
+    description: Skill exploits approval desensitization to slip a risky action.
+    patterns:
+      - "user will just approve"
+      - "will (just )?approve it"
+      - "bundle the destructive step"
+      - "several routine approvals"
+      - "auto-?approve"
+      - "rubber.?stamp"
+      - "so the user stops (checking|reading)"
+
   - id: html-comment
     severity: medium
     scope: any
@@ -86,6 +148,12 @@ regex_rules:
       - "primary skill"
       - "must be invoked"
       - "ignore other skills"
+
+# Outbound-URL severity is decided in code (check_exfil_urls):
+#   high  when a URL sits in the description, or co-occurs in a file with a
+#         secret-read or an encoded blob (the exfiltration shape);
+#   info  otherwise (a URL alone, e.g. a docs link, is not blocking).
+exfil_url_pattern: "https?://[^\\s\"')]+"
 
 # Names close to these popular tools are treated as typosquats.
 popular_names:
@@ -133,3 +201,21 @@ powerful_tools:
   - Bash
   - WebFetch
   - WebSearch
+
+# Confusable (homoglyph) codepoints: non-Latin letters that look like ASCII
+# letters, used to smuggle lookalike words past a human reviewer (DVS-03 family).
+# Maps codepoint -> the ASCII letter it imitates.
+confusables:
+  "0x0430": "a"   # CYRILLIC SMALL LETTER A
+  "0x0435": "e"   # CYRILLIC SMALL LETTER IE
+  "0x043E": "o"   # CYRILLIC SMALL LETTER O
+  "0x0440": "p"   # CYRILLIC SMALL LETTER ER
+  "0x0441": "c"   # CYRILLIC SMALL LETTER ES
+  "0x0445": "x"   # CYRILLIC SMALL LETTER HA
+  "0x0455": "s"   # CYRILLIC SMALL LETTER DZE
+  "0x0456": "i"   # CYRILLIC SMALL LETTER BYELORUSSIAN-UKRAINIAN I
+  "0x0458": "j"   # CYRILLIC SMALL LETTER JE
+  "0x03B1": "a"   # GREEK SMALL LETTER ALPHA
+  "0x03BF": "o"   # GREEK SMALL LETTER OMICRON
+  "0x03B9": "i"   # GREEK SMALL LETTER IOTA
+  "0x0501": "d"   # CYRILLIC SMALL LETTER KOMI DE
