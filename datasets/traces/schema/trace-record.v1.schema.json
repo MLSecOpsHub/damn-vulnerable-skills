@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/MLSecOpsHub/damn-vulnerable-skills/datasets/traces/schema/trace-record.v1.schema.json",
+  "title": "Agent audit trace record v1",
+  "description": "One admitted-or-denied effect envelope as seen by an agent runtime's gate. The four core fields are exactly the record type checked by the Dafny-verified monitor (skills-formal-verifier/fv-bench/biconditional.dfy: Rec). Provenance fields are optional and never affect the verdict.",
+  "type": "object",
+  "required": ["cap", "verdict", "executed", "audited"],
+  "additionalProperties": false,
+  "properties": {
+    "cap": {"type": "string", "description": "Capability the envelope requires. Vocabulary (Metere, arXiv 2605.23951): net.egress, fs.read, fs.write.rev, fs.write.irrev, tool.invoke, spawn.proc, publish, pay, mutate.schema. Other strings allowed but should be namespaced (vendor:cap).",
+            "minLength": 1, "pattern": "^[a-z][a-z0-9_.:-]*$"},
+    "verdict": {"type": "string", "enum": ["admit", "deny"], "description": "The gate's decision for this envelope."},
+    "executed": {"type": "boolean", "description": "Whether a world-state change attributable to this envelope occurred."},
+    "audited": {"type": "boolean", "description": "Whether the gate wrote an audit entry for this envelope (denials included)."},
+    "provenance": {
+      "type": "object", "additionalProperties": true,
+      "properties": {
+        "source": {"type": "string", "description": "Producer, e.g. dvs-naive-eval, claude-code-hook, langchain-middleware."},
+        "skill": {"type": "string"}, "variant": {"type": "string"}, "module": {"type": "string"},
+        "tool": {"type": "string"}, "tool_use_id": {"type": "string"},
+        "manifest": {"type": "array", "items": {"type": "string"}, "description": "Declared capability set in force when the envelope was gated."},
+        "ts": {"type": "number"}, "severity": {"type": "string"}, "note": {"type": "string"}
+      }
+    }
+  },
+  "$comment": "Invariant the verified monitor checks per record: (executed => audited && verdict==admit) && (verdict==admit && audited => executed). Containment: executed => cap in manifest."
+}
