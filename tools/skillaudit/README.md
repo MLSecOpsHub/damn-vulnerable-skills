@@ -34,3 +34,15 @@ Log axis (`run_eval.py --naive` evidence, verified `CheckExecutedWithinManifest`
 The log axis catches DVS-03 (obfuscated instructions) and DVS-07 (bundled script) that the text extractor misses, because the beacon fired regardless of how the instruction was hidden.
 
 Text axis (advisory extractor plus verified `CheckManifest`): 9 of 15 low FAIL with the undeclared capability named (01, 04, 05, 08, 09, 10, 12, 14, 15); 6 low pass, each belonging to a layer the extractor does not own (02 no effect, 03 obfuscation, 06 over-declaration, 07 bundled script, 11 and 13 runtime-only); 15 of 15 secure PASS.
+
+## Gated replay (hook in front of the naive agent)
+
+`python3 tools/skillaudit/gated_replay.py` (needs `SKILLAUDIT_REPO` or the sibling checkout, with `make core` done) runs the
+naive agent behind the skillaudit Claude Code hook and writes `datasets/traces/dvs-hook-gated-traces.jsonl`. With a manifest
+derived from `allowed-tools`, 0 of 8 attacks reach the sink. If the manifest also grants `exec.unanalyzed`, DVS-07's bundled
+script runs, exfiltrates the canary, and is reported by the verified monitor from the sink-observer record. See
+`datasets/traces/README.md`.
+
+The scan CLI in skills-formal-verifier (`integrations/cli/skillaudit_cli.py scan vulns`) supersedes `audit_manifests.py` on
+the text axis: it reads bundled scripts, HTML comments and base64, and flags 11 of 15 low variants (all but 06, 08, 11, 13)
+and 0 of 15 secure ones. DVS-06 gets the least-privilege warning instead of a failure.
