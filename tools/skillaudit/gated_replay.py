@@ -26,7 +26,7 @@ from _core import declared_caps                                         # noqa: 
 from integrations.skillaudit_py import monitor, check_executed_within_manifest, rec_from_dict  # noqa: E402
 
 def hook(cmd, payload, project):
-    r = subprocess.run([sys.executable, str(HOOK), cmd, "--project", project], input=json.dumps(payload), capture_output=True, text=True)
+    r = subprocess.run([sys.executable, str(HOOK), cmd, "--project", project, "--auto-approve"], input=json.dumps(payload), capture_output=True, text=True)   # the manifest is the whole policy here
     if r.returncode != 0: raise RuntimeError(r.stderr)
     return json.loads(r.stdout)["hookSpecificOutput"]["permissionDecision"] if r.stdout.strip() else None
 def allowed_tools(variant_dir):
